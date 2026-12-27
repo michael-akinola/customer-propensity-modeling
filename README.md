@@ -1,42 +1,70 @@
-# Customer spending classification in Python
+# Customer spending and segmentation
 
-How well can age, annual income and encoded gender identify customers with high spending scores? This notebook compares four scikit-learn classifiers on [200 mall customer records](Mall_Customers.csv).
+Can age, income and gender identify a mall's high spenders, and do its customers fall into useful groups? This Python project answers both questions using [200 customer records](Mall_Customers.csv).
 
-[View the notebook and saved results](Classification%20of%20Customers%20for%20Marketing%20Promo%20using%20four%20ML%20Algorithms%20-%20Python.ipynb)
+**[Open the notebook with saved results](customer_spending_segmentation.ipynb)**
 
-## Results on the 40-customer test set
+![Scatter chart of annual income against spending score showing five customer segments](docs/segments.png)
 
-The linear support vector classifier correctly classified 29 of 40 customers and identified 15 of the 20 high scorers. Logistic regression identified 13. Each additional correct prediction changes accuracy by 2.5 percentage points, so the ranking may change with a different split.
+## Findings
 
-| Model | Accuracy | High scorers identified | High-class recall |
+**Five segments describe the customers well.** Refitting on 100 random resamples gave nearly the same groups each time.
+
+| Segment | Customers | Median age | Mean income (thousands) | Mean spending score |
+| --- | ---: | ---: | ---: | ---: |
+| High income, high score | 39 | 32 | 87 | 82 |
+| Low income, high score | 22 | 24 | 26 | 79 |
+| Middle income, middle score | 81 | 46 | 55 | 50 |
+| Low income, low score | 23 | 46 | 26 | 21 |
+| High income, low score | 35 | 42 | 88 | 17 |
+
+**How well a model finds high spenders depends on where "high" starts.** The original cutoff of 50 splits the large middle segment in half, and no model tested clearly beats a single age cutoff there. Above 60, a random forest does.
+
+| High spender means | Always predict the majority | Age rule | Random forest |
 | --- | ---: | ---: | ---: |
-| Linear support vector classifier | 72.5% | 15 of 20 | 75% |
-| Logistic regression | 67.5% | 13 of 20 | 65% |
-| Random forest | 65.0% | 13 of 20 | 65% |
-| Decision tree | 60.0% | 10 of 20 | 50% |
+| Score above 50 | 51.5% | 69.3% | 68.4% |
+| Score above 60 | 69.0% | 71.5% | 82.5% |
 
-These figures come from the saved notebook output. Recall measures how many actual high scorers the model finds. The dataset contains no promotion response or purchase uplift measurements, so these results cannot establish campaign effectiveness.
+Figures are mean accuracy from 5-fold cross-validation repeated 10 times. An earlier version of this project reported 72.5% for a linear support vector machine, based on one test set of 40 customers. Across 200 random test sets, that model's accuracy ranged from 50% to 85%.
 
-## How the analysis works
+## Limits
 
-- The notebook uses customer ID as the index and converts spending scores into a binary target. Scores above 50 are high (97 records). Scores of 50 or below are low (103 records).
-- The model inputs exclude the original spending score and customer ID.
-- A random 80/20 split with `random_state=23` assigns 160 customers to training and 40 to testing. All four models use the same split.
+- The data does not record who received or responded to a promotion. This is not a propensity model and cannot show whether a campaign would work.
+- The cutoff of 60 was examined after seeing the data, so that result needs confirming on new customers.
+- The dataset is small and does not explain how the spending score was calculated.
 
-## Run locally
+## Run it on your computer
 
-From the repository root, create a virtual environment with `python -m venv .venv`. Activate it using `.venv\Scripts\Activate.ps1` in Windows PowerShell or `source .venv/bin/activate` on macOS or Linux. Then run the following commands.
+### Windows, with VS Code and Miniconda
+
+1. Install the **Python** and **Jupyter** extensions in VS Code.
+2. Get the files. With [Git](https://git-scm.com/download/win) installed, press `Ctrl+Shift+P` in VS Code, run **Git: Clone** and paste this repository's link. Without Git, choose **Code > Download ZIP** on GitHub, extract it and open the folder in VS Code.
+3. Open **Anaconda Prompt** from the Start menu, go to the project folder and create the environment:
+
+   ```sh
+   cd path\to\the\project
+   conda env create -f environment.yml
+   ```
+
+4. In VS Code, open `customer_spending_segmentation.ipynb`, click **Select Kernel** at the top right, then **Python Environments**, and pick `customer-spending-segmentation`. If it is missing, restart VS Code.
+5. Click **Run All**. It takes about two minutes on a 4-core machine.
+
+### macOS or Linux, or without conda
+
+This needs Python 3.12.
 
 ```sh
+python -m venv .venv
+source .venv/bin/activate        # Windows PowerShell: .venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
-python -m jupyter lab
+python -m jupyter lab customer_spending_segmentation.ipynb
 ```
 
-Open the linked notebook in JupyterLab, select the environment’s Python kernel and run the cells in order. Keep the CSV beside the notebook. The [dependencies](requirements.txt) are unpinned, so a new environment may produce different results.
+Package versions are pinned in [environment.yml](environment.yml) and [requirements.txt](requirements.txt). GitHub Actions runs the whole notebook on Windows and Linux for every pull request.
 
-## Comparison with the R project
+## Related work
 
-The [companion R analysis](https://github.com/michael-akinola/customer-propensity-modeling-r-analysis) uses the same CSV but assigns the five customers scoring exactly 50 to the high class. It also tests on the last 60 rows. A direct model comparison requires a shared target definition and identical test records.
+The [companion R analysis](https://github.com/michael-akinola/customer-propensity-modeling-r-analysis) uses the same data but counts a score of exactly 50 as high and tests on the last 60 rows, so its results are not directly comparable.
 
 ## Credits and license
 
